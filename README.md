@@ -4,6 +4,25 @@ Fine-tuning **Qwen2.5-7B-Instruct** to understand and write Uzbek better, using 
 
 🤗 **Model:** [OrifjonKenjayev/qwen2.5-7b-uzbek-lora](https://huggingface.co/OrifjonKenjayev/qwen2.5-7b-uzbek-lora)
 
+## Use it for free, offline
+
+- **Open weights, free to download:** the model files on Hugging Face are public. No API key or subscription is needed.
+- **Runs on your own computer, no GPU required:** after the one-time download it runs locally without internet, so your text stays on your machine.
+- **One command** with [Ollama](https://ollama.com):
+
+```bash
+ollama run hf.co/OrifjonKenjayev/qwen2.5-7b-uzbek-GGUF:Q4_K_M
+```
+
+| File | Download size | Note |
+|---|---|---|
+| `Q4_K_M` | 4.7 GB | Smaller and faster; good default |
+| `Q8_0` | 8.1 GB | Closer to the original quality; needs more RAM |
+
+You need somewhat more free RAM than the file size. The GGUF files also work in other llama.cpp-based apps (for example LM Studio).
+
+**License:** free for personal, research and educational use. The training data includes Alpaca-derived data (CC BY-NC 4.0), so the model is **not for commercial use**. See [License](#license).
+
 ## Results
 
 Evaluated on [Belebele](https://huggingface.co/datasets/facebook/belebele) (Meta), a 900-question reading-comprehension benchmark the model never saw during training.
