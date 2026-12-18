@@ -1,0 +1,90 @@
+# Uzbek Qwen2.5-7B: LoRA fine-tuning for a low-resource language
+
+Fine-tuning **Qwen2.5-7B-Instruct** to understand and write Uzbek better, using LoRA on ~65K cleaned Uzbek instruction examples, trained on a single GPU in ~3.3 hours.
+
+🤗 **Model:** [OrifjonKenjayev/qwen2.5-7b-uzbek-lora](https://huggingface.co/OrifjonKenjayev/qwen2.5-7b-uzbek-lora)
+
+## Results
+
+Evaluated on [Belebele](https://huggingface.co/datasets/facebook/belebele) (Meta), a 900-question reading-comprehension benchmark the model never saw during training.
+
+| Metric | Qwen2.5-7B-Instruct | **This model** | Δ |
+|---|---|---|---|
+| Belebele, Uzbek (`uzn_Latn`) | 60.7% | **74.4%** | **+13.8 pts** |
+| Belebele, English (`eng_Latn`) | 92.2% | **92.7%** | +0.4 pts |
+| English-Uzbek gap | 31.5 pts | **18.2 pts** | −42% |
+| Held-out SFT loss (step 200 → end) | 1.441 | **1.008** | −30% |
+
+**Key takeaways**
+- Uzbek reading comprehension improved by **13.8 points** while English stayed the same, so there was **no catastrophic forgetting**.
+- Fluency and grammar improved clearly. The base model often drifts into other languages; for example, it answered *"Fotosintez nima?"* entirely in **Spanish**, while the fine-tuned model answers in fluent, accurate Uzbek.
+
+### Example
+
+> **Q:** Fotosintez nima?
+>
+> **Before:** *"Fotosintez es un proceso mediante el cual las plantas, algas y algunos tipos de bacterias utilizan la luz solar..."* (Spanish)
+>
+> **After:** *"Fotosintez - bu o'simliklar, suv o'tlari va ba'zi bakteriyalar quyosh nuridan energiya olish uchun karbonat angidrid va suvni glyukoza va kislorodga aylantirish jarayonidir..."*
+
+All 30 before/after generations are in [`results/`](results/).
+
+## Data
+
+| Source | Description |
+|---|---|
+| [UAzimov/uzbek-instruct-llm](https://huggingface.co/datasets/UAzimov/uzbek-instruct-llm) | Uzbek translation of Databricks Dolly (~14K) |
+| [saillab/alpaca-uzbek-cleaned](https://huggingface.co/datasets/saillab/alpaca-uzbek-cleaned) | Uzbek translation of Stanford Alpaca (~52K) |
+
+**Cleaning** ([`prepare_data.py`](prepare_data.py)): normalized empty fields (`"nan"`), merged Dolly context into the prompt, removed rows with CJK or Cyrillic text, dropped very long rows, deduplicated by question → **65,401 train / 500 held-out**.
+
+**Deliberately excluded:** `saillab/alpaca_uzbek_taco`. Every answer follows an *English → Uzbek* pivot format ("Response in English: …"), which would train the model to **mix languages**, the exact problem this project targets.
+
+## Training
+
+[`train.py`](train.py), using TRL `SFTTrainer` with PEFT LoRA:
+
+| Setting | Value |
+|---|---|
+| Base model | Qwen/Qwen2.5-7B-Instruct (bf16) |
+| LoRA | r=32, α=64, dropout 0.05, all linear layers |
+| Loss | Completion-only (answers, not prompts) |
+| Optimizer | lr 2e-4, cosine, 50 warmup steps |
+| Batch | 8 × 4 grad. accum. = 32, max length 1024 |
+| Epochs / steps | 1 / 2,037 |
+| Hardware | 1× NVIDIA RTX PRO 6000 Blackwell (96 GB) |
+| Time | 3 h 18 min |
+
+## Evaluation method
+
+[`eval.py`](eval.py):
+- **Belebele:** zero-shot, Uzbek instruction prompt, prediction = argmax of next-token logits over `1`–`4`.
+- **Open-ended generation:** 30 everyday Uzbek questions ([`prompts.json`](prompts.json)), greedy decoding, saved for side-by-side review.
+
+## Limitations (honest findings)
+
+- **Fluency improved, knowledge did not.** The training data is *translated* English data, so it contains almost no Uzbekistan-specific knowledge. The model still makes up facts about local topics (e.g. Tashkent's population, how *osh* is cooked).
+- **Repetition with greedy decoding.** One generation got stuck in a loop. Use `repetition_penalty≈1.1` with sampling in practice.
+- **Language-mixing metric was too narrow.** It only detected CJK/Cyrillic characters and missed the base model's Spanish answer. A proper language-ID model (e.g. fastText `lid.176`) would measure this correctly.
+- Belebele is multiple choice, so it measures comprehension, not generation quality.
+
+## Future work
+
+- Add **native Uzbek** data (news, Wikipedia, government Q&A) for local knowledge
+- Language-ID-based code-switching metric, plus human evaluation of fluency
+- Faster training: GPU memory use was only ~25/96 GB, so disabling gradient checkpointing and raising the batch size could cut training time by ~30%
+- DPO / preference tuning to reduce repetition and hallucination
+
+## Reproduce
+
+```bash
+pip install -r requirements.txt
+python prepare_data.py
+python train.py
+python eval.py --out results/base.json
+python eval.py --adapter /path/to/adapter --out results/finetuned.json
+```
+
+## License
+
+Code: MIT. The model is trained on Alpaca-derived data (CC BY-NC 4.0), so **the adapter is for non-commercial use**.
