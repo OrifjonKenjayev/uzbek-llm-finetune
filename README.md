@@ -88,3 +88,11 @@ python eval.py --adapter /path/to/adapter --out results/finetuned.json
 ## License
 
 Code: MIT. The model is trained on Alpaca-derived data (CC BY-NC 4.0), so **the adapter is for non-commercial use**.
+
+## Run it on your own computer
+
+Quantized GGUF builds (no GPU needed): [OrifjonKenjayev/qwen2.5-7b-uzbek-GGUF](https://huggingface.co/OrifjonKenjayev/qwen2.5-7b-uzbek-GGUF)
+
+~~~bash
+ollama run hf.co/OrifjonKenjayev/qwen2.5-7b-uzbek-GGUF:Q4_K_M
+~~~
