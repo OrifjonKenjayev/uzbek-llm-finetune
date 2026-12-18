@@ -1,0 +1,4 @@
+uz_sft/
+*.safetensors
+checkpoint-*/
+__pycache__/
