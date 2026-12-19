@@ -4,6 +4,8 @@ Fine-tuning **Qwen2.5-7B-Instruct** to understand and write Uzbek better, using 
 
 🤗 **Model:** [OrifjonKenjayev/qwen2.5-7b-uzbek-lora](https://huggingface.co/OrifjonKenjayev/qwen2.5-7b-uzbek-lora)
 
+📄 **Paper:** this model is evaluated in [UzEval-CS: Do Language Models Understand Uzbek as It Is Actually Spoken?](https://github.com/OrifjonKenjayev/uzeval-cs/blob/main/paper/uzeval_cs_paper.pdf) (preprint, DOI [10.5281/zenodo.25422255](https://doi.org/10.5281/zenodo.25422255))
+
 ## Use it for free, offline
 
 - **Open weights, free to download:** the model files on Hugging Face are public. No API key or subscription is needed.
@@ -80,6 +82,19 @@ All 30 before/after generations are in [`results/`](results/).
 - **Belebele:** zero-shot, Uzbek instruction prompt, prediction = argmax of next-token logits over `1`–`4`.
 - **Open-ended generation:** 30 everyday Uzbek questions ([`prompts.json`](prompts.json)), greedy decoding, saved for side-by-side review.
 
+### Uzbek–Russian code-switching ([UzEval-CS](https://github.com/OrifjonKenjayev/uzeval-cs))
+
+Many Uzbeks mix Russian into Uzbek mid-sentence. On the UzEval-CS benchmark (1,101 questions on real code-switched sentences, each also given as clean Uzbek and clean Russian), the fine-tune is the second-best of 8 independent open 7–12B models:
+
+| Input | Qwen2.5-7B-Instruct | **This model** |
+|---|---|---|
+| Mixed Uzbek–Russian (original) | 74.5% | **87.2%** |
+| Clean Uzbek | 80.8% | **91.8%** |
+| Clean Russian | 87.6% | **95.9%** |
+| Code-switching penalty (clean Uzbek − mixed) | +6.4 | **+4.6** [95% CI +2.9, +6.4] |
+
+The fine-tune helps on mixed speech too, but does not remove the penalty. Details in the [paper](https://doi.org/10.5281/zenodo.25422255).
+
 ## Limitations (honest findings)
 
 - **Fluency improved, knowledge did not.** The training data is *translated* English data, so it contains almost no Uzbekistan-specific knowledge. The model still makes up facts about local topics (e.g. Tashkent's population, how *osh* is cooked).
@@ -115,3 +130,18 @@ Quantized GGUF builds (no GPU needed): [OrifjonKenjayev/qwen2.5-7b-uzbek-GGUF](h
 ~~~bash
 ollama run hf.co/OrifjonKenjayev/qwen2.5-7b-uzbek-GGUF:Q4_K_M
 ~~~
+
+## Citation
+
+If you use this model, please cite the paper it is evaluated in:
+
+```bibtex
+@misc{kenjayev2026uzevalcs,
+  title     = {UzEval-CS: Do Language Models Understand Uzbek as It Is Actually Spoken? A Benchmark for Uzbek--Russian Code-Switching},
+  author    = {Kenjayev, Orifjon},
+  year      = {2026},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.25422255},
+  url       = {https://doi.org/10.5281/zenodo.25422255}
+}
+```
